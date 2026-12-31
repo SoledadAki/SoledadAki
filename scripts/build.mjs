@@ -430,7 +430,7 @@ function saveSvg(filename, w, h, sheet, body, title) {
       ${sprite(CURSOR, CURSOR_PAL, 2.9, 834, 128)}
     </g>
   `
-  saveSvg('banner.svg', W, H, S, body, 'SoledadAki — RED MAGIC OS / Crimson Demon System Banner')
+  saveSvg('hero.svg', W, H, S, body, 'SoledadAki — RED MAGIC OS / Crimson Demon System Banner')
 }
 
 /* ============================================================================
