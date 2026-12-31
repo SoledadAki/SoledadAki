@@ -1,0 +1,14 @@
+{
+  "name": "soledadaki-profile-art",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "^5.0.0",
+    "opentype.js": "^1.3.4",
+    "simple-icons": "^14.15.0",
+    "wawoff2": "^2.0.1"
+  }
+}
