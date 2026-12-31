@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://iwantaito.top">
-    <img src="./assets/banner.svg" width="100%" alt="SoledadAki (Bzoooka) — RED MAGIC OS / Crimson Demon System. Megumin! Building AI agents, robotics SLAM, and developer tools.">
+    <img src="./assets/banner.svg?v=2" width="100%" alt="SoledadAki (Bzoooka) — RED MAGIC OS / Crimson Demon System. Megumin! Building AI agents, robotics SLAM, and developer tools.">
   </a>
 </p>
 
