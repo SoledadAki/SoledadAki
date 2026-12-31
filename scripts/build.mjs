@@ -143,47 +143,13 @@ function sprite(rows, palette, px, x, y, { sticker = false, shadow = false } = {
   return `${drop}<g>${halo}</g><g shape-rendering="crispEdges">${inner}</g>`
 }
 
-/* ---------- Iconic Pixel Sprites from 20261201_212626.png ---------- */
-const CHOMUSUKE = [
-  '..KK.......KK..',
-  '..KKK.....KKK..',
-  '..KKKKKKKKKKK..',
-  '.KKKKKKKKKKKKK.',
-  '.KKYKK...KKYKK.',
-  '.KKYYK...KYYKK.',
-  '.KKKKKKKKKKKKK.',
-  'G.KKKRRRRRKKK.G',
-  'GG.KKRKRKRKK.GG',
-  '.GG.KKKKKKK.GG.',
-  '....KKKKKKK....',
-  '....KK...KK....',
-]
-const CHOMUSUKE_PAL = { K: '#22242E', Y: '#FFD23F', R: '#E62845', G: '#FFE066' }
-
-const MEGUMIN_CHIBI = [
-  '....HHHHHH....',
-  '..HHHHHHHHHH..',
-  '.HHHSHHHHHHHH.',
-  '.HHSSHHHHHHHH.',
-  '.HHHPPPPPPPHH.',
-  '.HHPPPPPPHPPH.',
-  '.HHPRWPPWRPHH.',
-  '.HHPRRPPPRPHH.',
-  '.HHPPBPPPBPHH.',
-  '..HPPPSSPPPH..',
-  '..HRRRRRRRRH..',
-  '...RRRRRRRR...',
-  '..KRRRRRRRRK..',
-]
-const MEGUMIN_PAL = {
-  H: '#442A2A',
-  S: '#FF4B64',
-  P: '#FFE8DF',
-  R: '#E62845',
-  W: '#FFFFFF',
-  B: '#FFB3C1',
-  K: '#232530',
+/* ---------- Embedded Pixel-Art Icons (generated with gpt-image-2.6-sunburst) ---------- */
+function dataUriPng(filename) {
+  const bytes = readFileSync(new URL(filename, outDir))
+  return `data:image/png;base64,${bytes.toString('base64')}`
 }
+const MEGUMIN_DATA_URI = dataUriPng('megumin-icon.png')
+const CHOMUSUKE_DATA_URI = dataUriPng('chomusuke-sticker.png')
 
 const HEART = [
   '.RR...RR.',
@@ -403,8 +369,10 @@ function saveSvg(filename, w, h, sheet, body, title) {
 
   // Top-right EXPLOSION? Dialog body
   const dialogBody = `
-    <rect x="556" y="70" width="64" height="64" rx="8" fill="${C.blush}" stroke="${C.ink}" stroke-width="2"/>
-    ${sprite(MEGUMIN_CHIBI, MEGUMIN_PAL, 3.8, 561, 76)}
+    <clipPath id="megumin-avatar-clip"><rect x="556" y="70" width="66" height="66" rx="8"/></clipPath>
+    <rect x="556" y="70" width="66" height="66" rx="8" fill="${C.blush}"/>
+    <image href="${MEGUMIN_DATA_URI}" x="556" y="70" width="66" height="66" clip-path="url(#megumin-avatar-clip)" preserveAspectRatio="xMidYMid slice" style="image-rendering:pixelated"/>
+    <rect x="556" y="70" width="66" height="66" rx="8" fill="none" stroke="${C.ink}" stroke-width="2.2"/>
 
     ${text('EXPLOSION?', 636, 94, 22, C.ink, 600)}
     <g>
@@ -454,7 +422,7 @@ function saveSvg(filename, w, h, sheet, body, title) {
 
     <!-- Floating Chomusuke Sticker -->
     <g class="${floatA}">
-      ${sprite(CHOMUSUKE, CHOMUSUKE_PAL, 3.6, 546, 206, { sticker: true, shadow: true })}
+      <image href="${CHOMUSUKE_DATA_URI}" x="526" y="192" width="94" height="88" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated;filter:drop-shadow(2px 3px 0px rgba(35,37,48,0.2))"/>
     </g>
 
     <!-- Animated Pixel Cursor clicking OF COURSE! -->
