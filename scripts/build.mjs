@@ -12,7 +12,7 @@ import wawoff2 from 'wawoff2'
 import * as si from 'simple-icons'
 
 const assetsRoot = new URL('../assets/', import.meta.url)
-const outDir = new URL('../assets/v2/', import.meta.url)
+const outDir = new URL('../assets/v3/', import.meta.url)
 mkdirSync(outDir, { recursive: true })
 
 const n = (v) => +(+v).toFixed(2)
@@ -266,7 +266,7 @@ function pill({ x, y, label, fill = C.ink, color = C.white, stroke = C.ink, size
 function saveSvg(filename, w, h, sheet, body, title) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><title>${title}</title>${sheet.render()}${body}</svg>`
   writeFileSync(new URL(filename, outDir), svg, 'utf8')
-  console.log(`built v2/${filename} (${(svg.length / 1024).toFixed(1)} KB)`)
+  console.log(`built v3/${filename} (${(svg.length / 1024).toFixed(1)} KB)`)
 }
 
 /* ============================================================================
@@ -522,10 +522,13 @@ function saveSvg(filename, w, h, sheet, body, title) {
 
   const winBody = `
     ${channels}
+    <clipPath id="s1-bus-clip"><rect x="136" y="102" width="88" height="32"/></clipPath>
     <line x1="138" y1="118" x2="222" y2="118" stroke="${C.ink}" stroke-width="2.2" stroke-dasharray="5 4" class="${busDash}"/>
-    <g class="${pkt1}">
-      <rect x="136" y="109" width="22" height="18" rx="4" fill="${C.crimson}" stroke="${C.ink}" stroke-width="1.8"/>
-      ${text('IM', 147, 122, 10, C.white, 600, 0.5)}
+    <g clip-path="url(#s1-bus-clip)">
+      <g class="${pkt1}">
+        <rect x="136" y="109" width="22" height="18" rx="4" fill="${C.crimson}" stroke="${C.ink}" stroke-width="1.8"/>
+        ${text('IM', 147, 122, 10, C.white, 600, 0.5)}
+      </g>
     </g>
 
     <rect x="224" y="56" width="202" height="125" rx="8" fill="${C.white}" stroke="${C.ink}" stroke-width="2"/>
@@ -584,10 +587,11 @@ function saveSvg(filename, w, h, sheet, body, title) {
     'transform-origin:center',
   )
 
-  const launchBar = S.raw(
-    '0%,24%{transform:scaleX(0.08)}48%,86%{transform:scaleX(1)}96%,100%{transform:scaleX(0.08)}',
+  // White curtain reveals the un-squished diagonal stripes smoothly from left to right
+  const launchCover = S.raw(
+    '0%,24%{transform:scaleX(0.92)}48%,86%{transform:scaleX(0)}96%,100%{transform:scaleX(0.92)}',
     `5.0s ${SMOOTH} infinite`,
-    'transform-origin:left center',
+    'transform-origin:right center',
   )
 
   const statusPop = S.loop(5.0, [
@@ -619,11 +623,10 @@ function saveSvg(filename, w, h, sheet, body, title) {
     <clipPath id="s2-bar-clip"><rect x="164" y="150" width="260" height="12" rx="3"/></clipPath>
     <rect x="162" y="148" width="264" height="16" rx="5" fill="${C.white}" stroke="${C.ink}" stroke-width="1.8"/>
     <g clip-path="url(#s2-bar-clip)">
-      <g class="${launchBar}">
-        <g class="${stripeGlide}">
-          <rect x="140" y="150" width="308" height="12" fill="url(#s2-stripes)"/>
-        </g>
+      <g class="${stripeGlide}">
+        <rect x="140" y="150" width="308" height="12" fill="url(#s2-stripes)"/>
       </g>
+      <rect x="164" y="150" width="260" height="12" fill="${C.white}" class="${launchCover}"/>
     </g>
 
     <g class="${statusPop}">
@@ -645,24 +648,62 @@ function saveSvg(filename, w, h, sheet, body, title) {
 }
 
 /* ============================================================================
- * 4. SCENE 3: SGX-SLAM (assets/v2/scene-sgx-slam.svg) — 460 x 220
+ * 4. SCENE 3: SGX-SLAM (assets/v3/scene-sgx-slam.svg) — 460 x 220
  * ============================================================================ */
 {
   const W = 460, H = 220
   const S = new Sheet()
 
-  // Smooth continuous path patrol with subtle frustum rotation
-  const camMove = S.raw(
-    '0%,100%{transform:translate(0px,0px) rotate(-14deg)}' +
-    '28%{transform:translate(66px,-22px) rotate(12deg)}' +
-    '56%{transform:translate(128px,8px) rotate(-24deg)}' +
-    '82%{transform:translate(168px,-30px) rotate(-8deg)}',
-    `6.4s ${SMOOTH} infinite`,
-    'transform-origin:58px 142px',
-  )
-  const trajDraw = S.raw('0%{stroke-dashoffset:240}78%{stroke-dashoffset:0}100%{stroke-dashoffset:0}', `6.4s ${SMOOTH} infinite`)
-  const scanRing1 = S.raw('0%,100%{opacity:0.35;transform:scale(0.8)}50%{opacity:1;transform:scale(1.35)}', `2.4s ${SMOOTH} infinite`, 'transform-origin:center')
-  const scanRing2 = S.raw('0%,100%{opacity:0.95;transform:scale(1.25)}50%{opacity:0.3;transform:scale(0.75)}', `2.8s ${SMOOTH} infinite`, 'transform-origin:center')
+  // Smooth closed-loop SLAM trajectory inside dark viewport (x: 34..256, y: 58..182)
+  // Parametric smooth loop: cx=145, cy=124, rx=72, ry=32 with gentle figure wave
+  const slamPoint = (u) => {
+    const a = u * Math.PI * 2
+    const x = 145 - 70 * Math.cos(a)
+    const y = 126 - 26 * Math.sin(a) + 9 * Math.sin(2 * a)
+    return [x, y]
+  }
+
+  const SAMPLES = 48
+  const pts = []
+  const cumLen = [0]
+  let totalLen = 0
+  for (let i = 0; i <= SAMPLES; i++) {
+    const [x, y] = slamPoint(i / SAMPLES)
+    if (i > 0) {
+      totalLen += Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1])
+      cumLen.push(totalLen)
+    }
+    pts.push([x, y])
+  }
+  const pathD = `M${n(pts[0][0])} ${n(pts[0][1])}` + pts.slice(1).map(([x, y]) => ` L${n(x)} ${n(y)}`).join('') + ' Z'
+
+  // Build dense CSS keyframes parameterized by EXACT arc-length percentage so the
+  // camera dot & frustum stay 100% locked onto both the curve and the glowing trail tip.
+  let prevAngle = null
+  const camFrames = []
+  for (let i = 0; i <= SAMPLES; i++) {
+    const [x, y] = pts[i]
+    const [nx, ny] = pts[(i + 1) % SAMPLES]
+    const [px, py] = pts[(i - 1 + SAMPLES) % SAMPLES]
+    let deg = (Math.atan2(ny - py, nx - px) * 180) / Math.PI
+    if (prevAngle !== null) {
+      while (deg - prevAngle > 180) deg -= 360
+      while (deg - prevAngle < -180) deg += 360
+    }
+    prevAngle = deg
+    const pct = i === SAMPLES ? 100 : n((cumLen[i] / totalLen) * 100)
+    camFrames.push(`${pct}%{transform:translate(${n(x)}px,${n(y)}px) rotate(${n(deg)}deg)}`)
+  }
+  const camMove = S.raw(camFrames.join(''), '6.0s linear infinite', 'transform-box:view-box;transform-origin:0 0')
+
+  // Glowing active trail following right behind the camera along the exact same closed loop
+  const segLen = n(totalLen * 0.34)
+  const gapLen = n(totalLen - totalLen * 0.34)
+  const trajFlow = S.raw(`0%{stroke-dashoffset:${segLen}}100%{stroke-dashoffset:${n(segLen - totalLen)}}`, '6.0s linear infinite')
+
+  // Semantic landmarks pulse in brightness only (anchored in world coordinates)
+  const scanRing1 = S.raw('0%,100%{opacity:0.38}50%{opacity:1}', `2.4s ${SMOOTH} infinite`)
+  const scanRing2 = S.raw('0%,100%{opacity:1}50%{opacity:0.35}', `2.8s ${SMOOTH} infinite`)
   const fpsBar = S.raw('0%,100%{transform:scaleX(0.86)}45%{transform:scaleX(0.98)}75%{transform:scaleX(0.9)}', `2.6s ${SMOOTH} infinite`, 'transform-origin:left center')
   const gpuBar = S.raw('0%,100%{transform:scaleX(0.74)}50%{transform:scaleX(0.84)}', `3.1s ${SMOOTH} infinite`, 'transform-origin:left center')
   const liveGreen = S.raw('0%,100%{opacity:1}50%{opacity:0.35}', `1.4s ${SMOOTH} infinite`)
@@ -673,30 +714,33 @@ function saveSvg(filename, w, h, sheet, body, title) {
   for (let gy = 80; gy <= 165; gy += 24) gridLines.push(`<line x1="36" y1="${gy}" x2="254" y2="${gy}" stroke="${C.darkGrid}" stroke-width="1"/>`)
 
   const winBody = `
+    <clipPath id="s3-map-clip"><rect x="36" y="60" width="218" height="120" rx="6"/></clipPath>
     <rect x="34" y="58" width="222" height="124" rx="8" fill="${C.darkPanel}" stroke="${C.ink}" stroke-width="2"/>
-    ${gridLines.join('')}
-    <!-- Base dim trajectory + animated live-drawn trajectory -->
-    <path d="M58 142 L124 120 L186 150 L226 112" fill="none" stroke="${C.crimson}" stroke-width="2" opacity="0.25"/>
-    <path d="M58 142 L124 120 L186 150 L226 112" fill="none" stroke="${C.crimsonLight}" stroke-width="2.6" stroke-dasharray="240" class="${trajDraw}"/>
+    <g clip-path="url(#s3-map-clip)">
+      ${gridLines.join('')}
+      <!-- Base closed-loop map trajectory + glowing live trail -->
+      <path d="${pathD}" fill="none" stroke="${C.crimson}" stroke-width="1.8" opacity="0.28" stroke-dasharray="4 3"/>
+      <path d="${pathD}" fill="none" stroke="${C.crimsonLight}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${segLen} ${gapLen}" class="${trajFlow}"/>
 
-    <!-- Semantic Keypoint Clusters -->
-    <g class="${scanRing1}">
-      <circle cx="88" cy="108" r="3" fill="${C.gold}"/><circle cx="98" cy="102" r="2.5" fill="${C.gold}"/>
-      <circle cx="152" cy="96" r="3" fill="${C.crimsonLight}"/><circle cx="164" cy="102" r="2.5" fill="${C.crimsonLight}"/>
-    </g>
-    <g class="${scanRing2}">
-      <circle cx="136" cy="150" r="3" fill="#38BDF8"/><circle cx="146" cy="158" r="2.5" fill="#38BDF8"/>
-      <circle cx="204" cy="88" r="3" fill="${C.gold}"/><circle cx="216" cy="94" r="3" fill="${C.gold}"/>
-    </g>
+      <!-- Semantic Keypoint Clusters around the loop -->
+      <g class="${scanRing1}">
+        <circle cx="96" cy="92" r="2.8" fill="${C.gold}"/><circle cx="106" cy="86" r="2.2" fill="${C.gold}"/>
+        <circle cx="192" cy="96" r="2.8" fill="${C.crimsonLight}"/><circle cx="204" cy="102" r="2.2" fill="${C.crimsonLight}"/>
+      </g>
+      <g class="${scanRing2}">
+        <circle cx="132" cy="162" r="2.8" fill="#38BDF8"/><circle cx="144" cy="166" r="2.2" fill="#38BDF8"/>
+        <circle cx="164" cy="122" r="2.6" fill="${C.gold}"/><circle cx="122" cy="126" r="2.4" fill="#38BDF8"/>
+      </g>
 
-    <!-- Moving Camera Frustum -->
-    <g class="${camMove}">
-      <polygon points="58,142 84,128 84,156" fill="${C.crimson}" opacity="0.34"/>
-      <line x1="58" y1="142" x2="84" y2="128" stroke="${C.crimsonLight}" stroke-width="1.2"/>
-      <line x1="58" y1="142" x2="84" y2="156" stroke="${C.crimsonLight}" stroke-width="1.2"/>
-      <circle cx="58" cy="142" r="5" fill="${C.white}" stroke="${C.crimson}" stroke-width="2.2"/>
+      <!-- Camera Frustum centered at (0,0), locked dead-center to the trajectory -->
+      <g class="${camMove}">
+        <polygon points="0,0 24,-12 24,12" fill="${C.crimson}" opacity="0.32"/>
+        <line x1="0" y1="0" x2="24" y2="-12" stroke="${C.crimsonLight}" stroke-width="1.2"/>
+        <line x1="0" y1="0" x2="24" y2="12" stroke="${C.crimsonLight}" stroke-width="1.2"/>
+        <circle cx="0" cy="0" r="4.5" fill="${C.white}" stroke="${C.crimson}" stroke-width="2.2"/>
+      </g>
+      ${text('RGB-D LOOP SLAM', 44, 74, 10, C.gold, 600)}
     </g>
-    ${text('RGB-D DENSE MAP', 44, 74, 10, C.gold, 600)}
 
     <!-- Right Telemetry Panel -->
     <rect x="268" y="58" width="158" height="124" rx="8" fill="${C.white}" stroke="${C.ink}" stroke-width="2"/>
